@@ -1,4 +1,3 @@
-
 name: Build Rana Plot Finder APK
 
 on:
@@ -10,6 +9,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -20,13 +20,31 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Extract Android Source
+        run: |
+          mkdir source
+          unzip -q Rana_Plot_Finder_3D_Android_Source.zip -d source
+
       - name: Build APK
         run: |
+          GRADLEW=$(find source -type f -name gradlew | head -n 1)
+          if [ -z "$GRADLEW" ]; then
+            echo "Gradle wrapper not found in ZIP"
+            exit 1
+          fi
+          PROJECT_DIR=$(dirname "$GRADLEW")
+          cd "$PROJECT_DIR"
           chmod +x gradlew
           ./gradlew assembleDebug
+          APK=$(find . -path '*/build/outputs/apk/*' -name '*.apk' | head -n 1)
+          if [ -z "$APK" ]; then
+            echo "APK not found"
+            exit 1
+          fi
+          cp "$APK" "$GITHUB_WORKSPACE/Rana-Plot-Finder-3D.apk"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Rana-Plot-Finder-3D-APK
-          path: app/build/outputs/apk/debug/*.apk
+          path: Rana-Plot-Finder-3D.apk
